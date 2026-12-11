@@ -1,0 +1,2 @@
+# Sprachleiste auf GitHub (Linguist): EJS-Templates als EJS zählen
+*.ejs linguist-language=EJS linguist-detectable
