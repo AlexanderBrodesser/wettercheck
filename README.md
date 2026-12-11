@@ -10,18 +10,33 @@ Die Website zeigt, das aktuelle Wetter, eine Wettervorhersage (1 bis 7 Tage mit 
 
 ## Starten
 
-`index.html` im Browser öffnen.
+```
+npm install
+npm run dev
+```
+
+Dann http://localhost:3000 öffnen. `npm run dev` startet den Server bei Änderungen an `views/` oder `server.js` neu.
+
+## Veröffentlichen (GitHub Pages)
+
+`npm run build` rendert alle EJS-Seiten zu fertigem HTML in `dist/`.
+Bei jedem Push auf `main` macht das die GitHub Action (`.github/workflows/pages.yml`) automatisch und veröffentlicht `dist/` auf GitHub Pages.
+Einmalig nötig: im Repo unter Settings → Pages bei „Source“ **GitHub Actions** auswählen.
 
 ## Dateien
 
-- `index.html`: Startseite mit Wetter, Vorhersage und Kleidung
-- `kontakt.html`: Kontaktformular
-- `impressum.html`, `datenschutz.html`
-- `css/style.css`
-- `js/app.js`: Wetter laden und anzeigen
-- `js/kontakt.js`: Kontaktformular
-- `js/dunkel.js`: Dark Mode
-- `bilder/`: Bilder der Kleidungsstücke (selbst gezeichnet)
+- `server.js`: Express-Server für die Entwicklung, rendert die EJS-Seiten live
+- `build.js`: baut die statischen HTML-Seiten für GitHub Pages
+- `seiten.js`: Liste aller Seiten mit Titel
+- `views/index.ejs`: Startseite mit Wetter, Vorhersage und Kleidung
+- `views/kontakt.ejs`: Kontaktformular
+- `views/impressum.ejs`, `views/datenschutz.ejs`
+- `views/partials/`: gemeinsamer Kopf und Fuß
+- `public/css/style.css`
+- `public/js/app.js`: Wetter laden und anzeigen, Suchvorschläge mit Favoriten (☆)
+- `public/js/kontakt.js`: Kontaktformular
+- `public/js/dunkel.js`: Dark Mode
+- `public/bilder/`: Bilder der Kleidungsstücke (selbst gezeichnet)
 
 ## Team
 

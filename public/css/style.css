@@ -277,6 +277,7 @@ form {
   background-color: white;
   border: 1px solid #aaa;
   border-radius: 4px;
+  z-index: 10;
 }
 
 #vorschlaege:empty {
@@ -284,7 +285,20 @@ form {
 }
 
 #vorschlaege li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 8px 10px;
+  cursor: pointer;
+}
+
+/* Favoriten-Stern neben jedem Vorschlag */
+#vorschlaege .stern {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #e0a800;
+  font-size: 18px;
   cursor: pointer;
 }
 

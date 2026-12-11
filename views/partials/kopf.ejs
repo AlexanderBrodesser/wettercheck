@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= titel %></title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<% if (!start) { %>
+  <header>
+    <h1><a href="index.html">WetterCheck</a></h1>
+    <button type="button" id="dunkel-btn" class="standort" onclick="dunkelUmschalten()">Dark Mode</button>
+  </header>
+<% } %>

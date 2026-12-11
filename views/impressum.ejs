@@ -1,18 +1,4 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Impressum | WetterCheck</title>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-
-  <header>
-    <h1><a href="index.html">WetterCheck</a></h1>
-    <button type="button" id="dunkel-btn" class="standort" onclick="dunkelUmschalten()">Dark Mode</button>
-  </header>
-
+<%- include('partials/kopf') %>
   <div class="box">
     <h2>Impressum</h2>
     <p>Angaben gemäß § 5 E-Commerce-Gesetz und Offenlegung gemäß § 25 Mediengesetz</p>
@@ -42,16 +28,4 @@
       Für die Richtigkeit der Daten und Empfehlungen übernehmen wir keine Gewähr.
     </p>
   </div>
-
-  <footer>
-    <p>
-      <a href="index.html">Startseite</a> |
-      <a href="kontakt.html">Kontakt</a> |
-      <a href="impressum.html">Impressum</a> |
-      <a href="datenschutz.html">Datenschutz</a>
-    </p>
-  </footer>
-
-  <script src="js/dunkel.js"></script>
-</body>
-</html>
+<%- include('partials/fuss') %>

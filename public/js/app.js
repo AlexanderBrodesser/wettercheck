@@ -1,0 +1,292 @@
+// WetterCheck – Wetterdaten von open-meteo.com, Videos von pexels.com
+const $ = id => document.getElementById(id);
+const rund = Math.round;
+let wetter, tag = 0, land = 'AT';
+
+const videos = {
+  sonne: 'https://videos.pexels.com/video-files/4999931/4999931-hd_1280_720_30fps.mp4',
+  wolken: 'https://videos.pexels.com/video-files/17499303/17499303-hd_1280_720_30fps.mp4',
+  regen: 'https://videos.pexels.com/video-files/15419572/15419572-hd_1280_720_30fps.mp4',
+  wind: 'https://videos.pexels.com/video-files/2530656/2530656-hd_1280_720_30fps.mp4',
+  schnee: 'https://videos.pexels.com/video-files/33701652/14314590_1280_720_30fps.mp4'
+};
+
+// offizielle Warnseiten für Österreich und die Nachbarländer
+const meteoalarm = 'https://meteoalarm.org/en/live/region/';
+const warnseiten = {
+  AT: 'https://warnungen.zamg.at/wsapp/',
+  DE: 'https://www.wettergefahren.de/warnungen/warnsituation.html',
+  CH: meteoalarm + 'CH', LI: meteoalarm + 'CH', IT: meteoalarm + 'IT',
+  SI: meteoalarm + 'SI', HU: meteoalarm + 'HU', SK: meteoalarm + 'SK', CZ: meteoalarm + 'CZ'
+};
+
+const fehler = text => $('beschreibung').textContent = text;
+
+// localStorage kann gesperrt sein, dann einfach ohne Speichern weiter
+function lesen(key, standard) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? standard; } catch (e) { return standard; }
+}
+function speichern(key, wert) {
+  try { localStorage.setItem(key, JSON.stringify(wert)); } catch (e) {}
+}
+
+async function orteSuchen(name, anzahl) {
+  const antwort = await fetch('https://geocoding-api.open-meteo.com/v1/search?language=de&count=' + anzahl + '&name=' + encodeURIComponent(name));
+  return (await antwort.json()).results || [];
+}
+
+async function suchen() {
+  const eingabe = $('ort').value.trim();
+  $('vorschlaege').innerHTML = '';
+  if (!eingabe) return;
+
+  try {
+    const [ort] = await orteSuchen(eingabe, 1);
+    if (ort) ortLaden(ort); else fehler('Ort nicht gefunden');
+  } catch (e) {
+    fehler('Keine Verbindung. Bitte später nochmal versuchen.');
+  }
+}
+
+const ortLaden = o => wetterLaden(o.name, o.latitude, o.longitude, o.country_code);
+
+async function wetterLaden(name, lat, lon, landCode) {
+  $('ortsname').textContent = name;
+  fehler('Wetter wird geladen...');
+  speichern('ort', { name, lat, lon, land: landCode });
+  land = landCode || 'AT'; // ohne Land (z. B. eigener Standort) wird Österreich genommen
+
+  try {
+    const antwort = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
+      + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset'
+      + '&hourly=weather_code&timezone=auto');
+    wetter = await antwort.json();
+  } catch (e) {
+    return fehler('Keine Verbindung. Bitte später nochmal versuchen.');
+  }
+
+  zeigeWetter();
+  zeigeOrtszeit();
+  zeigeWarnung();
+  tagAuswaehlen(0);
+}
+
+// ---------- Vorschläge und Favoriten ----------
+
+let favoriten = lesen('favoriten', []);
+const ortId = o => o.latitude + ',' + o.longitude;
+const istFavorit = o => favoriten.some(f => ortId(f) == ortId(o));
+
+function favoritUmschalten(o) {
+  favoriten = istFavorit(o) ? favoriten.filter(f => ortId(f) != ortId(o))
+    : [...favoriten, { name: o.name, country: o.country, latitude: o.latitude, longitude: o.longitude, country_code: o.country_code }];
+  speichern('favoriten', favoriten);
+}
+
+// leeres Feld zeigt die Favoriten, ab 2 Buchstaben die Suchvorschläge
+async function vorschlaegeLaden() {
+  const eingabe = $('ort').value.trim();
+  let orte = favoriten;
+
+  if (eingabe.length >= 2) {
+    try { orte = await orteSuchen(eingabe, 5); } catch (e) { return; }
+  } else if (eingabe) {
+    orte = [];
+  }
+  vorschlaegeZeigen(orte);
+}
+
+function vorschlaegeZeigen(orte) {
+  const liste = $('vorschlaege');
+  liste.innerHTML = '';
+
+  for (const o of orte) {
+    const eintrag = document.createElement('li');
+    eintrag.textContent = o.name + ', ' + o.country;
+    eintrag.onclick = () => { $('ort').value = ''; liste.innerHTML = ''; ortLaden(o); };
+
+    const stern = document.createElement('button');
+    stern.type = 'button';
+    stern.className = 'stern';
+    stern.textContent = istFavorit(o) ? '★' : '☆';
+    stern.title = istFavorit(o) ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen';
+    stern.onclick = e => {
+      e.stopPropagation(); // Liste offen lassen, Ort nicht laden
+      favoritUmschalten(o);
+      $('ort').value.trim() ? vorschlaegeZeigen(orte) : vorschlaegeZeigen(favoriten);
+    };
+
+    eintrag.appendChild(stern);
+    liste.appendChild(eintrag);
+  }
+}
+
+// Klick irgendwo schließt die Vorschläge
+document.onclick = () => $('vorschlaege').innerHTML = '';
+
+function standortLaden() {
+  if (!navigator.geolocation) return fehler('Dein Browser kann den Standort nicht abfragen.');
+  navigator.geolocation.getCurrentPosition(
+    p => wetterLaden('Mein Standort', p.coords.latitude, p.coords.longitude),
+    () => fehler('Standort nicht erlaubt. Bitte einen Ort eingeben.')
+  );
+}
+
+// ---------- Anzeige ----------
+
+function wetterText(code) {
+  if (code == 0) return 'Sonnig';
+  if (code <= 2) return 'Leicht bewölkt';
+  if (code == 3) return 'Bewölkt';
+  if (code == 45 || code == 48) return 'Nebel';
+  if ((code >= 71 && code <= 77) || code == 85 || code == 86) return 'Schnee';
+  if (code >= 95) return 'Gewitter';
+  return 'Regen';
+}
+
+function zeigeWetter() {
+  const j = wetter.current, d = wetter.daily;
+  $('temperatur').textContent = rund(j.temperature_2m) + '°';
+  $('beschreibung').textContent = wetterText(j.weather_code);
+  $('hoch-tief').innerHTML = 'H: ' + rund(d.temperature_2m_max[0]) + '° &nbsp; T: ' + rund(d.temperature_2m_min[0]) + '°';
+  $('details').textContent = 'Gefühlt ' + rund(j.apparent_temperature) + '°, Wind ' + rund(j.wind_speed_10m)
+    + ' km/h, Regen ' + d.precipitation_probability_max[0] + ' %';
+}
+
+// Uhrzeit am gesuchten Ort (Open-Meteo liefert die Zeitzone mit)
+function zeigeOrtszeit() {
+  if (!wetter) return;
+  $('ortszeit').textContent = new Date().toLocaleTimeString('de-AT', { timeZone: wetter.timezone, hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+}
+setInterval(zeigeOrtszeit, 60000);
+
+// Warnsymbol: rot = starkes Gewitter, orange = Gewitter, Regen, Schnee oder starker Wind
+function zeigeWarnung() {
+  const j = wetter.current;
+  const stunde = new Date(j.time).getHours();
+  const codes = [j.weather_code, ...wetter.hourly.weather_code.slice(stunde, stunde + 24)];
+
+  let stufe = 'neutral', text = 'Keine besondere Wetterwarnung.';
+  if (codes.includes(99)) {
+    stufe = 'rot'; text = 'Starkes Gewitter möglich! Bei Gewitter in einem Gebäude Schutz suchen.';
+  } else if (codes.some(c => c == 95 || c == 96)) {
+    stufe = 'orange'; text = 'Gewitter möglich. Das Wetter im Blick behalten.';
+  } else if (codes.some(c => c >= 51) || j.wind_speed_10m >= 40 || wetter.daily.precipitation_probability_max[0] >= 60) {
+    stufe = 'orange'; text = 'Regen, Schnee oder starker Wind möglich.';
+  }
+
+  const symbol = $('warnung');
+  symbol.className = 'warnung ' + stufe;
+  symbol.title = text + ' Klicken für die Warnungen des Wetterdienstes.';
+  symbol.href = warnseiten[land] || warnseiten.AT;
+}
+
+function zeigeVideo(code, wind) {
+  const text = wetterText(code);
+  let name = (text == 'Sonnig' || text == 'Leicht bewölkt') ? 'sonne' : 'wolken';
+  if (wind >= 30) name = 'wind';
+  if (text == 'Regen' || text == 'Gewitter') name = 'regen';
+  if (text == 'Schnee') name = 'schnee';
+
+  const video = $('hintergrund');
+  if (video.src != videos[name]) video.src = videos[name];
+}
+
+function tagName(i) {
+  if (i == 0) return 'heute';
+  if (i == 1) return 'morgen';
+  return new Date(wetter.daily.time[i]).toLocaleDateString('de-AT', { weekday: 'long' });
+}
+
+function tagAuswaehlen(i) {
+  if (!wetter) return;
+  tag = i;
+  zeigeVorhersage();
+  zeigeVerlauf();
+  zeigeKleidung();
+
+  const d = wetter.daily;
+  // die Zeit kommt als "2026-11-23T07:21", wir brauchen nur den Teil nach dem T
+  $('sonnenzeiten').textContent = 'Sonnenaufgang ' + d.sunrise[i].split('T')[1] + ' Uhr, Sonnenuntergang ' + d.sunset[i].split('T')[1] + ' Uhr';
+
+  if (i == 0) zeigeVideo(wetter.current.weather_code, wetter.current.wind_speed_10m);
+  else zeigeVideo(d.weather_code[i], d.wind_speed_10m_max[i]);
+}
+
+const anzahlTage = () => Number($('tage').value);
+const klasse = i => i == tag ? 'gewaehlt' : '';
+
+function zeigeVorhersage() {
+  const d = wetter.daily;
+  $('anzahl').textContent = anzahlTage();
+
+  let html = '<tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>Regen</th></tr>';
+  for (let i = 0; i < anzahlTage(); i++) {
+    html += '<tr class="' + klasse(i) + '" onclick="tagAuswaehlen(' + i + ')">'
+      + '<td>' + tagName(i) + '</td><td>' + wetterText(d.weather_code[i]) + '</td>'
+      + '<td>' + rund(d.temperature_2m_min[i]) + ' °C</td><td>' + rund(d.temperature_2m_max[i]) + ' °C</td>'
+      + '<td>' + d.precipitation_probability_max[i] + ' %</td></tr>';
+  }
+  $('vorhersage').innerHTML = html;
+}
+
+// Temperaturverlauf als Linie über den Tagen
+function zeigeVerlauf() {
+  const tage = anzahlTage();
+  const temps = wetter.daily.temperature_2m_max.slice(0, tage).map(rund);
+  const hoechste = Math.max(...temps), tiefste = Math.min(...temps);
+  const hoehe = Math.min(Math.max((hoechste - tiefste) * 6, 20), 120); // 6 px pro Grad, 20–120 px
+
+  let punkte = '', namen = '', werte = '', punktX = 0, punktY = 0;
+
+  temps.forEach((t, i) => {
+    const x = (i + 0.5) * 100 / tage;
+    const y = hoechste == tiefste ? 10 + hoehe / 2 : 10 + (hoechste - t) / (hoechste - tiefste) * hoehe;
+    punkte += x + ',' + y + ' ';
+    if (i == tag) { punktX = x; punktY = y; }
+
+    // bei vielen Tagen nur die Abkürzung (Mi, Do, ...), sonst wird es am Handy zu eng
+    const name = tage > 4 && i > 1 ? tagName(i).substring(0, 2) : tagName(i);
+    const span = inhalt => '<span class="' + klasse(i) + '" onclick="tagAuswaehlen(' + i + ')">' + inhalt + '</span>';
+    namen += span(name);
+    werte += span(t + '°');
+  });
+
+  $('verlauf').innerHTML = '<p class="verlauf-hoechst">Höchstwert: ' + hoechste + ' °C (' + tagName(temps.indexOf(hoechste)) + ')</p>'
+    + '<div class="verlauf-zeile">' + namen + '</div>'
+    + '<div class="verlauf-kurve"><svg viewBox="0 0 100 ' + (hoehe + 20) + '" height="' + (hoehe + 20) + '" preserveAspectRatio="none">'
+    + '<polyline points="' + punkte + '" /></svg>'
+    + '<span class="verlauf-punkt" style="left: ' + punktX + '%; top: ' + punktY + 'px;"></span></div>'
+    + '<div class="verlauf-zeile verlauf-werte">' + werte + '</div>';
+}
+
+function zeigeKleidung() {
+  const d = wetter.daily;
+  const temp = d.apparent_temperature_max[tag], regen = d.precipitation_probability_max[tag];
+
+  const teile = [
+    ['T-Shirt', 'tshirt', temp >= 20],
+    ['Hoodie', 'hoodie', temp >= 10 && temp < 20],
+    ['Jacke', 'jacke', temp < 10],
+    ['Haube', 'haube', temp < 5],
+    ['Lange Hose', 'hose', temp < 22],
+    ['Kurze Hose', 'kurzehose', temp >= 22],
+    ['Regenschirm', 'regenschirm', regen >= 40],
+    ['Sonnenbrille', 'sonnenbrille', d.weather_code[tag] <= 1]
+  ];
+
+  $('kleidung-titel').textContent = 'Kleidung für ' + tagName(tag);
+  $('kleidung').innerHTML = teile.map(([name, bild, passt]) =>
+    '<li class="' + (passt ? 'gruen' : 'rot') + '"><img src="bilder/' + bild + '.svg" alt="' + name + '"><b>' + name + '</b><br>'
+    + (passt ? 'passt' : 'passt nicht') + '</li>').join('');
+  $('empfehlung').textContent = 'Gefühlt bis ' + rund(temp) + ' °C. Am besten: ' + teile.filter(t => t[2]).map(t => t[0]).join(', ');
+}
+
+// Video erst zeigen, wenn es wirklich läuft
+$('hintergrund').onplaying = function () { this.style.opacity = 1; };
+
+// zuletzt gesuchten Ort laden, sonst Linz
+const ort = lesen('ort', null);
+if (ort) wetterLaden(ort.name, ort.lat, ort.lon, ort.land);
+else wetterLaden('Linz', 48.31, 14.29, 'AT');

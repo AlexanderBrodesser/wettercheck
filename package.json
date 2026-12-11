@@ -1,0 +1,13 @@
+{
+  "name": "wettercheck",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch-path=views --watch-path=server.js --watch-path=seiten.js server.js",
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2"
+  }
+}
