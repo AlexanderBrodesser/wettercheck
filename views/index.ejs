@@ -37,6 +37,17 @@
     <div id="verlauf" class="verlauf"></div>
     <table id="vorhersage"></table>
     <p class="hinweis">Tipp: Auf einen Tag klicken, um die Kleidung für diesen Tag zu sehen.</p>
+
+    <div class="stunden">
+      <h3 id="stunden-titel" class="ueberschrift">Stunden heute</h3>
+      <p class="legende"><i class="temp"></i>Temperatur <i class="regen"></i>Regen <i class="sonne"></i>Sonne</p>
+      <div id="stunden-diagramm" class="stunden-diagramm"></div>
+      <p class="stunden-steuerung">
+        <label for="stunde">Uhrzeit</label>
+        <input type="range" id="stunde" min="0" max="23" value="12" oninput="stundeAuswaehlen()">
+        <span id="stunde-text"></span>
+      </p>
+    </div>
   </div>
 
   <div class="box">

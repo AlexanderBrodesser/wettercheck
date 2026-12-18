@@ -103,7 +103,7 @@ async function wetterLaden(name, lat, lon, landCode) {
     const antwort = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
       + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset'
-      + '&hourly=weather_code&timezone=auto');
+      + '&hourly=weather_code,temperature_2m,precipitation_probability&timezone=auto');
     wetter = await antwort.json();
   } catch (e) {
     return fehler('Keine Verbindung. Bitte später nochmal versuchen.');
@@ -254,6 +254,7 @@ function tagAuswaehlen(i) {
   tag = i;
   zeigeVorhersage();
   zeigeVerlauf();
+  zeigeStunden();
   zeigeKleidung();
 
   const d = wetter.daily;
@@ -311,6 +312,54 @@ function zeigeVerlauf() {
     + '<div class="verlauf-zeile verlauf-werte">' + werte + '</div>';
 }
 
+// Stundenverlauf für den gewählten Tag (Idee von Lukas): Temperatur als Linie,
+// Regenwahrscheinlichkeit als Balken, sonnige Stunden als gelbe Zone im Hintergrund
+let stunden = [];
+
+function zeigeStunden() {
+  const h = wetter.hourly;
+  // sonnig = klarer Himmel und die Sonne ist schon auf (Stunde zwischen Aufgang und Untergang)
+  const aufgang = wetter.daily.sunrise[tag].split('T')[1].substring(0, 2);
+  const untergang = wetter.daily.sunset[tag].split('T')[1].substring(0, 2);
+  stunden = [];
+  h.time.forEach((zeit, i) => {
+    if (!zeit.startsWith(wetter.daily.time[tag])) return;
+    const stunde = zeit.split('T')[1];
+    const hell = stunde.substring(0, 2) >= aufgang && stunde.substring(0, 2) <= untergang;
+    stunden.push({ zeit: stunde, temp: h.temperature_2m[i], regen: h.precipitation_probability[i] ?? 0, sonne: hell && h.weather_code[i] <= 1 });
+  });
+
+  $('stunden-titel').textContent = 'Stunden ' + tagName(tag);
+  const jetzt = tag == 0 ? Number(wetter.current.time.split('T')[1].substring(0, 2)) : 12;
+  $('stunde').max = stunden.length - 1;
+  $('stunde').value = Math.min(jetzt, stunden.length - 1);
+  stundeAuswaehlen();
+}
+
+function stundeAuswaehlen() {
+  const gewaehlt = Number($('stunde').value);
+  const temps = stunden.map(s => s.temp);
+  const hoechste = Math.max(...temps), spanne = Math.max(hoechste - Math.min(...temps), 1);
+  const y = t => 15 + (hoechste - t) / spanne * 55; // Temperatur zwischen 15 und 70 px
+
+  let linie = '', balken = '', sonne = '', zeiten = '';
+  stunden.forEach((s, i) => {
+    linie += (i * 10 + 5) + ',' + y(s.temp) + ' ';
+    balken += '<rect class="regen" x="' + (i * 10 + 1) + '" y="' + (100 - s.regen * 0.6) + '" width="8" height="' + s.regen * 0.6 + '" />';
+    if (s.sonne) sonne += '<rect class="sonne" x="' + i * 10 + '" y="0" width="10" height="100" />';
+    if (i % 6 == 0) zeiten += '<span style="left: ' + (i + 0.5) * 100 / stunden.length + '%">' + s.zeit + '</span>';
+  });
+
+  const s = stunden[gewaehlt], x = (gewaehlt + 0.5) * 100 / stunden.length;
+  $('stunden-diagramm').innerHTML = '<svg viewBox="0 0 ' + stunden.length * 10 + ' 100" height="100" preserveAspectRatio="none">'
+    + sonne + balken + '<polyline points="' + linie + '" />'
+    + '<line x1="' + (gewaehlt * 10 + 5) + '" y1="0" x2="' + (gewaehlt * 10 + 5) + '" y2="100" /></svg>'
+    + '<span class="verlauf-punkt" style="left: ' + x + '%; top: ' + y(s.temp) + 'px;"></span>'
+    + '<div class="stunden-zeiten">' + zeiten + '</div>';
+
+  $('stunde-text').textContent = s.zeit + ' Uhr: ' + rund(s.temp) + ' °C, Regen ' + s.regen + ' %' + (s.sonne ? ', sonnig' : '');
+}
+
 function zeigeKleidung() {
   const d = wetter.daily;
   const temp = d.apparent_temperature_max[tag], regen = d.precipitation_probability_max[tag];
@@ -328,7 +377,7 @@ function zeigeKleidung() {
 
   $('kleidung-titel').textContent = 'Kleidung für ' + tagName(tag);
   $('kleidung').innerHTML = teile.map(([name, bild, passt]) =>
-    '<li class="' + (passt ? 'gruen' : 'rot') + '"><img src="bilder/' + bild + '.svg" alt="' + name + '"><b>' + name + '</b><br>'
+    '<li class="' + (passt ? 'passt' : 'passt-nicht') + '"><img src="bilder/' + bild + '.svg" alt="' + name + '"><b>' + name + '</b><br>'
     + (passt ? 'passt' : 'passt nicht') + '</li>').join('');
   $('empfehlung').textContent = 'Gefühlt bis ' + rund(temp) + ' °C. Am besten: ' + teile.filter(t => t[2]).map(t => t[0]).join(', ');
 }

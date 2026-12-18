@@ -11,8 +11,7 @@ body {
   --blau: #335c85;
   --link: #335c85;
   --gruen: #1e6b2e;
-  --rot: #9b2c20;
-  --rot-rand: #e4a59d;
+  --sonne: #f2b705;
   --abdunkeln: rgba(0, 0, 0, 0.3);
 }
 
@@ -27,8 +26,6 @@ body.dunkel {
   --auswahl: #2c3e50;
   --link: #8fb8e0;
   --gruen: #7fd68f;
-  --rot: #f08a7e;
-  --rot-rand: #6b3b36;
   --abdunkeln: rgba(0, 0, 0, 0.6);
   background-color: #1a1a1a;
 }
@@ -137,12 +134,17 @@ input[type="range"] {
   margin-bottom: 24px;
 }
 
-.box h2 {
-  margin: 0 0 20px;
+.details, .hinweis, .ortszeit, .sonnenzeiten, .ueberschrift, .verlauf, .box > h2, .legende, .stunden-zeiten {
+  color: var(--leise);
 }
 
-.details, .hinweis, .ortszeit, .sonnenzeiten, .ueberschrift, .verlauf {
-  color: var(--leise);
+/* alle Kartenüberschriften gleich: klein, gesperrt, in Großbuchstaben */
+.ueberschrift, .box > h2 {
+  margin: 0 0 20px;
+  font-size: 13px;
+  font-weight: normal;
+  letter-spacing: 3px;
+  text-transform: uppercase;
 }
 
 .hinweis {
@@ -155,11 +157,8 @@ input[type="range"] {
   text-align: center;
 }
 
-.ueberschrift {
-  margin: 0 0 10px;
-  font-size: 13px;
-  letter-spacing: 3px;
-  text-transform: uppercase;
+.aktuell .ueberschrift {
+  margin-bottom: 10px;
 }
 
 .ortszeile {
@@ -326,7 +325,7 @@ tr.gewaehlt {
   display: block;
 }
 
-.verlauf polyline {
+.verlauf polyline, .stunden-diagramm polyline {
   fill: none;
   stroke: var(--text);
   stroke-width: 2;
@@ -340,6 +339,94 @@ tr.gewaehlt {
   margin: -5px 0 0 -5px;
   border-radius: 50%;
   background-color: var(--text);
+}
+
+/* Stundenverlauf */
+.stunden {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--linie);
+}
+
+.legende {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.legende i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin: 0 6px 2px 12px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.legende i:first-child {
+  margin-left: 0;
+}
+
+.legende .temp {
+  background-color: var(--text);
+}
+
+.legende .regen, .stunden-diagramm .regen {
+  background-color: var(--blau);
+  fill: var(--blau);
+  opacity: 0.35;
+}
+
+.legende .sonne, .stunden-diagramm .sonne {
+  background-color: var(--sonne);
+  fill: var(--sonne);
+  opacity: 0.25;
+}
+
+.legende .sonne {
+  height: 10px;
+}
+
+.stunden-diagramm {
+  position: relative;
+}
+
+.stunden-diagramm svg {
+  display: block;
+  width: 100%;
+}
+
+.stunden-diagramm line {
+  stroke: var(--leise);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.stunden-zeiten {
+  position: relative;
+  height: 18px;
+  font-size: 12px;
+}
+
+.stunden-zeiten span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.stunden-steuerung {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+}
+
+.stunden-steuerung input {
+  flex: 1;
+  min-width: 140px;
+}
+
+#stunde-text {
+  font-weight: bold;
 }
 
 /* Kleidung */
@@ -372,18 +459,19 @@ tr.gewaehlt {
   filter: invert(1);
 }
 
-.kleidung .gruen {
+.kleidung .passt {
   border: 2px solid #2e9e4f;
   color: var(--gruen);
 }
 
-.kleidung .rot {
-  border: 1px solid var(--rot-rand);
-  color: var(--rot);
+/* was nicht passt, ist nur blass */
+.kleidung .passt-nicht {
+  border: 1px solid var(--linie);
+  color: var(--leise);
 }
 
-.kleidung .rot img {
-  opacity: 0.4;
+.kleidung .passt-nicht img {
+  opacity: 0.35;
 }
 
 /* Suchvorschläge mit Favoriten-Stern */
