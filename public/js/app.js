@@ -20,6 +20,46 @@ const warnseiten = {
   SI: meteoalarm + 'SI', HU: meteoalarm + 'HU', SK: meteoalarm + 'SK', CZ: meteoalarm + 'CZ'
 };
 
+// Easter Eggs: erfundene Orte bekommen echtes Wetter von einem passenden Ort,
+// dazu ein Banner und fallende oder fliegende Zeichen
+const besondereOrte = {
+  hogwarts: { name: 'Hogwarts', lat: 56.87, lon: -5.43, beschreibung: 'Neblig, leichte Eulen', // Glenfinnan, Schottland
+    hinweis: 'Willkommen in Hogwarts!', zeichen: ['🦉', '✨', '🧹'], art: 'fliegen' },
+  nordpol: { name: 'Nordpol', lat: 90, lon: 0, hinweis: 'Der Weihnachtsmann hat heute viel zu tun', zeichen: ['❄️', '🎅', '🎁'] },
+  haslach: { hinweis: 'Perfektes Wetter für MTSP', zeichen: ['💻', '🎓', '🎉'] }, // echte Orte, nur mit Zusatz
+  schladming: { hinweis: 'Kili hat viel Spass 😳✌️', zeichen: ['🍆', '💦', '🍑', '❄️'] }
+};
+
+function easterEgg(egg) {
+  // altes Easter Egg wegräumen, falls noch eins läuft
+  document.querySelectorAll('.easteregg-banner, .easteregg-zeichen').forEach(e => e.remove());
+
+  const banner = document.createElement('div');
+  banner.className = 'easteregg-banner';
+  banner.textContent = egg.hinweis;
+  document.body.appendChild(banner);
+  setTimeout(() => banner.classList.add('weg'), 4000);
+  setTimeout(() => banner.remove(), 4600);
+
+  for (let i = 0; i < 30; i++) {
+    const z = document.createElement('span');
+    z.className = 'easteregg-zeichen ' + (egg.art || 'fallen');
+    z.textContent = egg.zeichen[i % egg.zeichen.length];
+    z.style.setProperty('--pos', Math.random() * 100 + '%');
+    z.style.animationDelay = Math.random() * 3 + 's';
+    z.style.animationDuration = 3 + Math.random() * 3 + 's';
+    z.style.fontSize = 22 + Math.random() * 26 + 'px';
+    document.body.appendChild(z);
+    setTimeout(() => z.remove(), 7000);
+  }
+
+  const box = document.querySelector('.aktuell');
+  box.classList.remove('wackeln');
+  void box.offsetWidth; // damit die Animation bei jeder Suche neu startet
+  box.classList.add('wackeln');
+}
+const besondererOrt = name => besondereOrte[name.toLowerCase().split(' ')[0]] || {};
+
 const fehler = text => $('beschreibung').textContent = text;
 
 // localStorage kann gesperrt sein, dann einfach ohne Speichern weiter
@@ -39,6 +79,9 @@ async function suchen() {
   const eingabe = $('ort').value.trim();
   $('vorschlaege').innerHTML = '';
   if (!eingabe) return;
+
+  const besonders = besondererOrt(eingabe);
+  if (besonders.lat != null) return wetterLaden(besonders.name, besonders.lat, besonders.lon);
 
   try {
     const [ort] = await orteSuchen(eingabe, 1);
@@ -152,6 +195,13 @@ function zeigeWetter() {
   $('hoch-tief').innerHTML = 'H: ' + rund(d.temperature_2m_max[0]) + '° &nbsp; T: ' + rund(d.temperature_2m_min[0]) + '°';
   $('details').textContent = 'Gefühlt ' + rund(j.apparent_temperature) + '°, Wind ' + rund(j.wind_speed_10m)
     + ' km/h, Regen ' + d.precipitation_probability_max[0] + ' %';
+
+  const besonders = besondererOrt($('ortsname').textContent);
+  if (besonders.beschreibung) $('beschreibung').textContent = besonders.beschreibung;
+  if (besonders.hinweis) {
+    $('details').innerHTML += '<br><span class="easteregg-text">' + besonders.hinweis + '</span>';
+    easterEgg(besonders);
+  }
 }
 
 // Uhrzeit am gesuchten Ort (Open-Meteo liefert die Zeitzone mit)

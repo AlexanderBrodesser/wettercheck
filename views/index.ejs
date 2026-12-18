@@ -1,12 +1,11 @@
 <%- include('partials/kopf') %>
-  <video id="hintergrund" class="hintergrund" autoplay muted loop playsinline></video>
-  <div class="abdunkeln"></div>
-
-  <noscript><p class="box">Bitte JavaScript aktivieren, sonst kann das Wetter nicht geladen werden.</p></noscript>
+  <video id="hintergrund" class="hintergrund" autoplay muted loop playsinline aria-hidden="true"></video>
+  <div class="abdunkeln" aria-hidden="true"></div>
 
   <header>
-    <h1 class="logo"><img src="bilder/logo.png" alt="WetterCheck"></h1>
+    <h1 class="logo"><a href="index.html"><img src="bilder/logo.png" alt="WetterCheck"></a></h1>
     <form onsubmit="suchen(); return false;">
+      <label for="ort" class="unsichtbar">Ort</label>
       <input type="text" id="ort" placeholder="Ort eingeben" autocomplete="off" oninput="vorschlaegeLaden()" onfocus="vorschlaegeLaden()" onclick="event.stopPropagation()">
       <button type="submit">Suchen</button>
       <button type="button" class="standort" onclick="standortLaden()">Mein Standort</button>
@@ -14,6 +13,9 @@
       <ul id="vorschlaege"></ul>
     </form>
   </header>
+
+  <main>
+  <noscript><p class="box">Bitte JavaScript aktivieren, sonst kann das Wetter nicht geladen werden.</p></noscript>
 
   <div class="box aktuell">
     <p class="ueberschrift">Aktuelles Wetter</p>
@@ -29,7 +31,7 @@
   <div class="box">
     <h2>Vorhersage</h2>
     <div class="vorhersage-steuerung">
-      <p>Tage: <span id="anzahl">3</span> <input type="range" id="tage" min="1" max="7" value="3" oninput="tagAuswaehlen(0)"></p>
+      <p><label for="tage">Tage:</label> <span id="anzahl">3</span> <input type="range" id="tage" min="1" max="7" value="3" oninput="tagAuswaehlen(0)"></p>
       <p id="sonnenzeiten" class="sonnenzeiten"></p>
     </div>
     <div id="verlauf" class="verlauf"></div>

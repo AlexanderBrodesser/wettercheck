@@ -479,3 +479,97 @@ footer, footer a {
     font-size: 18px;
   }
 }
+
+/* ---------- Easter Eggs ---------- */
+
+.easteregg-banner {
+  position: fixed;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 101;
+  padding: 16px 32px;
+  border-radius: 30px;
+  background: var(--karte);
+  color: var(--text);
+  font-size: 22px;
+  font-weight: bold;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+  animation: auftauchen 0.6s ease-out;
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.easteregg-banner.weg {
+  opacity: 0;
+  transform: translate(-50%, -100px);
+}
+
+@keyframes auftauchen {
+  0% { transform: translate(-50%, -150px) scale(0.5); }
+  70% { transform: translate(-50%, 10px) scale(1.1); }
+}
+
+.easteregg-zeichen {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.easteregg-zeichen.fallen {
+  top: -60px;
+  left: var(--pos);
+  animation-name: fallen;
+}
+
+.easteregg-zeichen.fliegen {
+  top: var(--pos);
+  left: -60px;
+  animation-name: fliegen;
+}
+
+@keyframes fallen {
+  to { transform: translateY(110vh) rotate(360deg); }
+}
+
+@keyframes fliegen {
+  to { transform: translate(110vw, -20vh); }
+}
+
+.aktuell.wackeln {
+  animation: wackeln 0.5s 3;
+}
+
+@keyframes wackeln {
+  25% { transform: rotate(-1.5deg) scale(1.02); }
+  75% { transform: rotate(1.5deg) scale(1.02); }
+}
+
+.easteregg-text {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--link);
+}
+
+@media (max-width: 500px) {
+  .easteregg-banner {
+    width: 80vw;
+    font-size: 17px;
+    padding: 12px 20px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* nur für Screenreader sichtbar */
+.unsichtbar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
