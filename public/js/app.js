@@ -104,6 +104,7 @@ async function wetterLaden(name, lat, lon, landCode) {
       + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset'
       + '&hourly=weather_code,temperature_2m,precipitation_probability&timezone=auto');
+    if (!antwort.ok) throw new Error(); // z. B. Open-Meteo kurz nicht erreichbar
     wetter = await antwort.json();
   } catch (e) {
     return fehler('Keine Verbindung. Bitte später nochmal versuchen.');
@@ -337,24 +338,30 @@ function zeigeStunden() {
 }
 
 function stundeAuswaehlen() {
+  if (!stunden.length) return; // Wetter noch nicht geladen
   const gewaehlt = Number($('stunde').value);
   const temps = stunden.map(s => s.temp);
-  const hoechste = Math.max(...temps), spanne = Math.max(hoechste - Math.min(...temps), 1);
+  const hoechste = Math.max(...temps), tiefste = Math.min(...temps), spanne = Math.max(hoechste - tiefste, 1);
   const y = t => 15 + (hoechste - t) / spanne * 55; // Temperatur zwischen 15 und 70 px
 
-  let linie = '', balken = '', sonne = '', zeiten = '';
+  let linie = '', balken = '', sonne = '', punkte = '', zeiten = '';
   stunden.forEach((s, i) => {
+    const links = (i + 0.5) * 100 / stunden.length + '%';
     linie += (i * 10 + 5) + ',' + y(s.temp) + ' ';
     balken += '<rect class="regen" x="' + (i * 10 + 1) + '" y="' + (100 - s.regen * 0.6) + '" width="8" height="' + s.regen * 0.6 + '" />';
     if (s.sonne) sonne += '<rect class="sonne" x="' + i * 10 + '" y="0" width="10" height="100" />';
-    if (i % 6 == 0) zeiten += '<span style="left: ' + (i + 0.5) * 100 / stunden.length + '%">' + s.zeit + '</span>';
+    // jede Stunde ein Punkt auf der Linie und ein Strich unten, Uhrzeit alle 3 Stunden
+    punkte += '<span class="stunden-punkt" style="left: ' + links + '; top: ' + y(s.temp) + 'px;"></span>';
+    zeiten += '<span style="left: ' + links + '">' + (i % 3 == 0 ? s.zeit.substring(0, 2) : '') + '</span>';
   });
 
   const s = stunden[gewaehlt], x = (gewaehlt + 0.5) * 100 / stunden.length;
   $('stunden-diagramm').innerHTML = '<svg viewBox="0 0 ' + stunden.length * 10 + ' 100" height="100" preserveAspectRatio="none">'
     + sonne + balken + '<polyline points="' + linie + '" />'
     + '<line x1="' + (gewaehlt * 10 + 5) + '" y1="0" x2="' + (gewaehlt * 10 + 5) + '" y2="100" /></svg>'
-    + '<span class="verlauf-punkt" style="left: ' + x + '%; top: ' + y(s.temp) + 'px;"></span>'
+    + punkte + '<span class="verlauf-punkt" style="left: ' + x + '%; top: ' + y(s.temp) + 'px;"></span>'
+    + '<span class="stunden-skala" style="top: 15px;">' + rund(hoechste) + '°</span>'
+    + '<span class="stunden-skala" style="top: 70px;">' + rund(tiefste) + '°</span>'
     + '<div class="stunden-zeiten">' + zeiten + '</div>';
 
   $('stunde-text').textContent = s.zeit + ' Uhr: ' + rund(s.temp) + ' °C, Regen ' + s.regen + ' %' + (s.sonne ? ', sonnig' : '');
