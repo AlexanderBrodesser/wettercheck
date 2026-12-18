@@ -43,6 +43,20 @@ a {
   color: var(--link);
 }
 
+/* Links untereinander mit mehr Abstand, damit man sie am Handy gut trifft */
+.links {
+  line-height: 2;
+}
+
+/* nur für Screenreader sichtbar (z. B. Label vom Suchfeld) */
+.unsichtbar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
 /* Hintergrundvideo mit Abdunklung */
 .hintergrund, .abdunkeln {
   position: fixed;
@@ -571,38 +585,6 @@ footer, footer a {
   color: white;
 }
 
-/* Handy */
-@media (max-width: 500px) {
-  body {
-    padding: 24px 14px 40px;
-  }
-
-  .box {
-    padding: 22px 20px;
-  }
-
-  .kleidung {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  th, td {
-    padding: 6px 3px;
-    font-size: 13px;
-  }
-
-  .temperatur {
-    font-size: 64px;
-  }
-
-  .verlauf-zeile span {
-    font-size: 11px;
-  }
-
-  .verlauf-werte span {
-    font-size: 18px;
-  }
-}
-
 /* ---------- Easter Eggs ---------- */
 
 .easteregg-banner {
@@ -678,21 +660,53 @@ footer, footer a {
   color: var(--link);
 }
 
+/* Handy */
 @media (max-width: 500px) {
+  body {
+    padding: 24px 14px 40px;
+  }
+
+  .box {
+    padding: 22px 20px;
+  }
+
+  .kleidung {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  th, td {
+    padding: 6px 3px;
+    font-size: 13px;
+  }
+
+  .temperatur {
+    font-size: 64px;
+  }
+
+  .verlauf-zeile span {
+    font-size: 11px;
+  }
+
+  .verlauf-werte span {
+    font-size: 18px;
+  }
+
   .easteregg-banner {
     width: 80vw;
-    font-size: 17px;
     padding: 12px 20px;
+    font-size: 17px;
     white-space: normal;
     text-align: center;
   }
 }
 
-/* nur für Screenreader sichtbar */
-.unsichtbar {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+/* wer im System weniger Bewegung eingestellt hat, bekommt keine Animationen */
+@media (prefers-reduced-motion: reduce) {
+  .easteregg-zeichen {
+    display: none;
+  }
+
+  .easteregg-banner, .aktuell.wackeln {
+    animation: none;
+  }
 }

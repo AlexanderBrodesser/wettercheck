@@ -1,8 +1,13 @@
 // WetterCheck – Wetterdaten von open-meteo.com, Videos von pexels.com
 const $ = id => document.getElementById(id);
 const rund = Math.round;
-let wetter, tag = 0, land = 'AT';
+let wetter;     // Antwort von Open-Meteo für den aktuellen Ort
+let tag = 0;    // gewählter Tag (0 = heute)
+let land = 'AT';
 
+// ---------- Einstellungen ----------
+
+// Hintergrundvideo je nach Wetter
 const videos = {
   sonne: 'https://videos.pexels.com/video-files/4999931/4999931-hd_1280_720_30fps.mp4',
   wolken: 'https://videos.pexels.com/video-files/17499303/17499303-hd_1280_720_30fps.mp4',
@@ -20,45 +25,20 @@ const warnseiten = {
   SI: meteoalarm + 'SI', HU: meteoalarm + 'HU', SK: meteoalarm + 'SK', CZ: meteoalarm + 'CZ'
 };
 
-// Easter Eggs: erfundene Orte bekommen echtes Wetter von einem passenden Ort,
-// dazu ein Banner und fallende oder fliegende Zeichen
+// Easter Eggs: Orte mit lat/lon werden direkt geladen (auch erfundene),
+// Orte ohne lat/lon sind echte Orte und bekommen nur Banner und Animation dazu
 const besondereOrte = {
   hogwarts: { name: 'Hogwarts', lat: 56.87, lon: -5.43, beschreibung: 'Neblig, leichte Eulen', // Glenfinnan, Schottland
     hinweis: 'Willkommen in Hogwarts!', zeichen: ['🦉', '✨', '🧹'], art: 'fliegen' },
   nordpol: { name: 'Nordpol', lat: 90, lon: 0, hinweis: 'Der Weihnachtsmann hat heute viel zu tun', zeichen: ['❄️', '🎅', '🎁'] },
-  haslach: { hinweis: 'Perfektes Wetter für MTSP', zeichen: ['💻', '🎓', '🎉'] }, // echte Orte, nur mit Zusatz
+  donaupark: { name: 'Donaupark', lat: 48.3126, lon: 14.3047, hinweis: 'FC Blau-Weiß Linz', zeichen: ['💙', '🤍', '⚽️'] }, // Stadion in Linz
+  haslach: { hinweis: 'Perfektes Wetter für MTSP', zeichen: ['💻', '🎓', '🎉'] },
   schladming: { hinweis: 'Kili hat viel Spass 😳✌️', zeichen: ['🍆', '💦', '🍑', '❄️'] }
 };
-
-function easterEgg(egg) {
-  // altes Easter Egg wegräumen, falls noch eins läuft
-  document.querySelectorAll('.easteregg-banner, .easteregg-zeichen').forEach(e => e.remove());
-
-  const banner = document.createElement('div');
-  banner.className = 'easteregg-banner';
-  banner.textContent = egg.hinweis;
-  document.body.appendChild(banner);
-  setTimeout(() => banner.classList.add('weg'), 4000);
-  setTimeout(() => banner.remove(), 4600);
-
-  for (let i = 0; i < 30; i++) {
-    const z = document.createElement('span');
-    z.className = 'easteregg-zeichen ' + (egg.art || 'fallen');
-    z.textContent = egg.zeichen[i % egg.zeichen.length];
-    z.style.setProperty('--pos', Math.random() * 100 + '%');
-    z.style.animationDelay = Math.random() * 3 + 's';
-    z.style.animationDuration = 3 + Math.random() * 3 + 's';
-    z.style.fontSize = 22 + Math.random() * 26 + 'px';
-    document.body.appendChild(z);
-    setTimeout(() => z.remove(), 7000);
-  }
-
-  const box = document.querySelector('.aktuell');
-  box.classList.remove('wackeln');
-  void box.offsetWidth; // damit die Animation bei jeder Suche neu startet
-  box.classList.add('wackeln');
-}
+// "Haslach an der Mühl" zählt auch als "haslach"
 const besondererOrt = name => besondereOrte[name.toLowerCase().split(' ')[0]] || {};
+
+// ---------- Hilfsfunktionen ----------
 
 const fehler = text => $('beschreibung').textContent = text;
 
@@ -69,6 +49,28 @@ function lesen(key, standard) {
 function speichern(key, wert) {
   try { localStorage.setItem(key, JSON.stringify(wert)); } catch (e) {}
 }
+
+// "2026-12-20T07:49" -> "07:49"
+const uhrzeit = zeit => zeit.split('T')[1];
+
+function tagName(i) {
+  if (i == 0) return 'heute';
+  if (i == 1) return 'morgen';
+  // Mittag dazu, sonst wird das Datum als UTC gelesen und in Amerika kommt der Vortag heraus
+  return new Date(wetter.daily.time[i] + 'T12:00').toLocaleDateString('de-AT', { weekday: 'long' });
+}
+
+function wetterText(code) {
+  if (code == 0) return 'Sonnig';
+  if (code <= 2) return 'Leicht bewölkt';
+  if (code == 3) return 'Bewölkt';
+  if (code == 45 || code == 48) return 'Nebel';
+  if ((code >= 71 && code <= 77) || code == 85 || code == 86) return 'Schnee';
+  if (code >= 95) return 'Gewitter';
+  return 'Regen';
+}
+
+// ---------- Suchen und Laden ----------
 
 async function orteSuchen(name, anzahl) {
   const antwort = await fetch('https://geocoding-api.open-meteo.com/v1/search?language=de&count=' + anzahl + '&name=' + encodeURIComponent(name));
@@ -93,6 +95,15 @@ async function suchen() {
 
 const ortLaden = o => wetterLaden(o.name, o.latitude, o.longitude, o.country_code);
 
+function standortLaden() {
+  if (!navigator.geolocation) return fehler('Dein Browser kann den Standort nicht abfragen.');
+  navigator.geolocation.getCurrentPosition(
+    p => wetterLaden('Mein Standort', p.coords.latitude, p.coords.longitude),
+    () => fehler('Standort nicht erlaubt. Bitte einen Ort eingeben.')
+  );
+}
+
+// holt das Wetter für einen Ort und zeigt alles neu an
 async function wetterLaden(name, lat, lon, landCode) {
   $('ortsname').textContent = name;
   fehler('Wetter wird geladen...');
@@ -116,7 +127,7 @@ async function wetterLaden(name, lat, lon, landCode) {
   tagAuswaehlen(0);
 }
 
-// ---------- Vorschläge und Favoriten ----------
+// ---------- Suchvorschläge und Favoriten ----------
 
 let favoriten = lesen('favoriten', []);
 const ortId = o => o.latitude + ',' + o.longitude;
@@ -131,12 +142,11 @@ function favoritUmschalten(o) {
 // leeres Feld zeigt die Favoriten, ab 2 Buchstaben die Suchvorschläge
 async function vorschlaegeLaden() {
   const eingabe = $('ort').value.trim();
-  let orte = favoriten;
+  let orte = eingabe ? [] : favoriten;
 
   if (eingabe.length >= 2) {
     try { orte = await orteSuchen(eingabe, 5); } catch (e) { return; }
-  } else if (eingabe) {
-    orte = [];
+    if ($('ort').value.trim() != eingabe) return; // inzwischen weitergetippt, alte Antwort verwerfen
   }
   vorschlaegeZeigen(orte);
 }
@@ -147,7 +157,7 @@ function vorschlaegeZeigen(orte) {
 
   for (const o of orte) {
     const eintrag = document.createElement('li');
-    eintrag.textContent = o.name + ', ' + o.country;
+    eintrag.textContent = o.country ? o.name + ', ' + o.country : o.name;
     eintrag.onclick = () => { $('ort').value = ''; liste.innerHTML = ''; ortLaden(o); };
 
     const stern = document.createElement('button');
@@ -158,7 +168,7 @@ function vorschlaegeZeigen(orte) {
     stern.onclick = e => {
       e.stopPropagation(); // Liste offen lassen, Ort nicht laden
       favoritUmschalten(o);
-      $('ort').value.trim() ? vorschlaegeZeigen(orte) : vorschlaegeZeigen(favoriten);
+      vorschlaegeZeigen($('ort').value.trim() ? orte : favoriten);
     };
 
     eintrag.appendChild(stern);
@@ -169,25 +179,7 @@ function vorschlaegeZeigen(orte) {
 // Klick irgendwo schließt die Vorschläge
 document.onclick = () => $('vorschlaege').innerHTML = '';
 
-function standortLaden() {
-  if (!navigator.geolocation) return fehler('Dein Browser kann den Standort nicht abfragen.');
-  navigator.geolocation.getCurrentPosition(
-    p => wetterLaden('Mein Standort', p.coords.latitude, p.coords.longitude),
-    () => fehler('Standort nicht erlaubt. Bitte einen Ort eingeben.')
-  );
-}
-
-// ---------- Anzeige ----------
-
-function wetterText(code) {
-  if (code == 0) return 'Sonnig';
-  if (code <= 2) return 'Leicht bewölkt';
-  if (code == 3) return 'Bewölkt';
-  if (code == 45 || code == 48) return 'Nebel';
-  if ((code >= 71 && code <= 77) || code == 85 || code == 86) return 'Schnee';
-  if (code >= 95) return 'Gewitter';
-  return 'Regen';
-}
+// ---------- Aktuelles Wetter ----------
 
 function zeigeWetter() {
   const j = wetter.current, d = wetter.daily;
@@ -199,23 +191,21 @@ function zeigeWetter() {
 
   const besonders = besondererOrt($('ortsname').textContent);
   if (besonders.beschreibung) $('beschreibung').textContent = besonders.beschreibung;
-  if (besonders.hinweis) {
-    $('details').innerHTML += '<br><span class="easteregg-text">' + besonders.hinweis + '</span>';
-    easterEgg(besonders);
-  }
+  if (besonders.hinweis) easterEgg(besonders);
 }
 
-// Uhrzeit am gesuchten Ort (Open-Meteo liefert die Zeitzone mit)
+// Uhrzeit am gesuchten Ort (Open-Meteo liefert die Zeitzone mit), jede Minute neu
 function zeigeOrtszeit() {
   if (!wetter) return;
   $('ortszeit').textContent = new Date().toLocaleTimeString('de-AT', { timeZone: wetter.timezone, hour: '2-digit', minute: '2-digit' }) + ' Uhr';
 }
 setInterval(zeigeOrtszeit, 60000);
 
-// Warnsymbol: rot = starkes Gewitter, orange = Gewitter, Regen, Schnee oder starker Wind
+// Warnsymbol für die nächsten 24 Stunden:
+// rot = starkes Gewitter, orange = Gewitter, Regen, Schnee oder starker Wind
 function zeigeWarnung() {
   const j = wetter.current;
-  const stunde = new Date(j.time).getHours();
+  const stunde = Number(uhrzeit(j.time).substring(0, 2));
   const codes = [j.weather_code, ...wetter.hourly.weather_code.slice(stunde, stunde + 24)];
 
   let stufe = 'neutral', text = 'Keine besondere Wetterwarnung.';
@@ -235,7 +225,8 @@ function zeigeWarnung() {
 
 function zeigeVideo(code, wind) {
   const text = wetterText(code);
-  let name = (text == 'Sonnig' || text == 'Leicht bewölkt') ? 'sonne' : 'wolken';
+  let name = 'wolken';
+  if (text == 'Sonnig' || text == 'Leicht bewölkt') name = 'sonne';
   if (wind >= 30) name = 'wind';
   if (text == 'Regen' || text == 'Gewitter') name = 'regen';
   if (text == 'Schnee') name = 'schnee';
@@ -244,23 +235,22 @@ function zeigeVideo(code, wind) {
   if (video.src != videos[name]) video.src = videos[name];
 }
 
-function tagName(i) {
-  if (i == 0) return 'heute';
-  if (i == 1) return 'morgen';
-  return new Date(wetter.daily.time[i]).toLocaleDateString('de-AT', { weekday: 'long' });
-}
+// Video erst zeigen, wenn es wirklich läuft
+$('hintergrund').onplaying = function () { this.style.opacity = 1; };
 
+// ---------- Vorhersage ----------
+
+// ein Tag wurde gewählt (Tabelle, Graph oder Slider): alles für diesen Tag neu zeichnen
 function tagAuswaehlen(i) {
   if (!wetter) return;
   tag = i;
+  const d = wetter.daily;
+
   zeigeVorhersage();
   zeigeVerlauf();
   zeigeStunden();
   zeigeKleidung();
-
-  const d = wetter.daily;
-  // die Zeit kommt als "2026-11-23T07:21", wir brauchen nur den Teil nach dem T
-  $('sonnenzeiten').textContent = 'Sonnenaufgang ' + d.sunrise[i].split('T')[1] + ' Uhr, Sonnenuntergang ' + d.sunset[i].split('T')[1] + ' Uhr';
+  $('sonnenzeiten').textContent = 'Sonnenaufgang ' + uhrzeit(d.sunrise[i]) + ' Uhr, Sonnenuntergang ' + uhrzeit(d.sunset[i]) + ' Uhr';
 
   if (i == 0) zeigeVideo(wetter.current.weather_code, wetter.current.wind_speed_10m);
   else zeigeVideo(d.weather_code[i], d.wind_speed_10m_max[i]);
@@ -269,6 +259,7 @@ function tagAuswaehlen(i) {
 const anzahlTage = () => Number($('tage').value);
 const klasse = i => i == tag ? 'gewaehlt' : '';
 
+// Tabelle mit 1 bis 7 Tagen
 function zeigeVorhersage() {
   const d = wetter.daily;
   $('anzahl').textContent = anzahlTage();
@@ -283,7 +274,7 @@ function zeigeVorhersage() {
   $('vorhersage').innerHTML = html;
 }
 
-// Temperaturverlauf als Linie über den Tagen
+// Tagesgraph: Höchsttemperatur der Tage als Linie, Höhe passt sich dem Unterschied an
 function zeigeVerlauf() {
   const tage = anzahlTage();
   const temps = wetter.daily.temperature_2m_max.slice(0, tage).map(rund);
@@ -313,30 +304,35 @@ function zeigeVerlauf() {
     + '<div class="verlauf-zeile verlauf-werte">' + werte + '</div>';
 }
 
-// Stundenverlauf für den gewählten Tag (Idee von Lukas): Temperatur als Linie,
-// Regenwahrscheinlichkeit als Balken, sonnige Stunden als gelbe Zone im Hintergrund
+// ---------- Stundenverlauf (Idee von Lukas) ----------
+// Temperatur als Linie, Regenwahrscheinlichkeit als Balken, sonnige Stunden als gelbe Zone
+
 let stunden = [];
 
+// sammelt die Stunden des gewählten Tags und stellt den Slider ein
 function zeigeStunden() {
-  const h = wetter.hourly;
-  // sonnig = klarer Himmel und die Sonne ist schon auf (Stunde zwischen Aufgang und Untergang)
-  const aufgang = wetter.daily.sunrise[tag].split('T')[1].substring(0, 2);
-  const untergang = wetter.daily.sunset[tag].split('T')[1].substring(0, 2);
+  const h = wetter.hourly, d = wetter.daily;
+  const aufgang = uhrzeit(d.sunrise[tag]).substring(0, 2);
+  const untergang = uhrzeit(d.sunset[tag]).substring(0, 2);
+
   stunden = [];
   h.time.forEach((zeit, i) => {
-    if (!zeit.startsWith(wetter.daily.time[tag])) return;
-    const stunde = zeit.split('T')[1];
+    if (!zeit.startsWith(d.time[tag])) return;
+    const stunde = uhrzeit(zeit);
     const hell = stunde.substring(0, 2) >= aufgang && stunde.substring(0, 2) <= untergang;
+    // sonnig = klarer Himmel, solange die Sonne auf ist
     stunden.push({ zeit: stunde, temp: h.temperature_2m[i], regen: h.precipitation_probability[i] ?? 0, sonne: hell && h.weather_code[i] <= 1 });
   });
 
   $('stunden-titel').textContent = 'Stunden ' + tagName(tag);
-  const jetzt = tag == 0 ? Number(wetter.current.time.split('T')[1].substring(0, 2)) : 12;
+  // heute startet der Slider bei der aktuellen Stunde, sonst zu Mittag
+  const start = tag == 0 ? Number(uhrzeit(wetter.current.time).substring(0, 2)) : 12;
   $('stunde').max = stunden.length - 1;
-  $('stunde').value = Math.min(jetzt, stunden.length - 1);
+  $('stunde').value = Math.min(start, stunden.length - 1);
   stundeAuswaehlen();
 }
 
+// zeichnet das Diagramm, das SVG ist 10 Einheiten pro Stunde breit und 100 hoch
 function stundeAuswaehlen() {
   if (!stunden.length) return; // Wetter noch nicht geladen
   const gewaehlt = Number($('stunde').value);
@@ -367,6 +363,9 @@ function stundeAuswaehlen() {
   $('stunde-text').textContent = s.zeit + ' Uhr: ' + rund(s.temp) + ' °C, Regen ' + s.regen + ' %' + (s.sonne ? ', sonnig' : '');
 }
 
+// ---------- Kleidung ----------
+
+// jedes Kleidungsstück: Name, Bild, passt es heute?
 function zeigeKleidung() {
   const d = wetter.daily;
   const temp = d.apparent_temperature_max[tag], regen = d.precipitation_probability_max[tag];
@@ -389,8 +388,39 @@ function zeigeKleidung() {
   $('empfehlung').textContent = 'Gefühlt bis ' + rund(temp) + ' °C. Am besten: ' + teile.filter(t => t[2]).map(t => t[0]).join(', ');
 }
 
-// Video erst zeigen, wenn es wirklich läuft
-$('hintergrund').onplaying = function () { this.style.opacity = 1; };
+// ---------- Easter Eggs ----------
+
+// Banner oben, 30 fallende (oder fliegende) Zeichen und die Wetter-Box wackelt
+function easterEgg(egg) {
+  $('details').innerHTML += '<br><span class="easteregg-text">' + egg.hinweis + '</span>';
+  document.querySelectorAll('.easteregg-banner, .easteregg-zeichen').forEach(e => e.remove()); // altes wegräumen
+
+  const banner = document.createElement('div');
+  banner.className = 'easteregg-banner';
+  banner.textContent = egg.hinweis;
+  document.body.appendChild(banner);
+  setTimeout(() => banner.classList.add('weg'), 4000);
+  setTimeout(() => banner.remove(), 4600);
+
+  for (let i = 0; i < 30; i++) {
+    const z = document.createElement('span');
+    z.className = 'easteregg-zeichen ' + (egg.art || 'fallen');
+    z.textContent = egg.zeichen[i % egg.zeichen.length];
+    z.style.setProperty('--pos', Math.random() * 100 + '%');
+    z.style.animationDelay = Math.random() * 3 + 's';
+    z.style.animationDuration = 3 + Math.random() * 3 + 's';
+    z.style.fontSize = 22 + Math.random() * 26 + 'px';
+    document.body.appendChild(z);
+    setTimeout(() => z.remove(), 7000);
+  }
+
+  const box = document.querySelector('.aktuell');
+  box.classList.remove('wackeln');
+  void box.offsetWidth; // damit die Animation bei jeder Suche neu startet
+  box.classList.add('wackeln');
+}
+
+// ---------- Start ----------
 
 // zuletzt gesuchten Ort laden, sonst Linz
 const ort = lesen('ort', null);
