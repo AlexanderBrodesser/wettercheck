@@ -40,7 +40,12 @@ const besondererOrt = name => besondereOrte[name.toLowerCase().split(' ')[0]] ||
 
 // ---------- Hilfsfunktionen ----------
 
-const fehler = text => $('beschreibung').textContent = text;
+// Meldungen erscheinen unter der Suche, das Wetter vom letzten Ort bleibt stehen.
+// Nur wenn noch gar kein Wetter da ist, steht die Meldung auch in der Wetter-Box.
+function meldung(text) {
+  $('meldung').textContent = text;
+  if (!wetter) $('beschreibung').textContent = text;
+}
 
 // localStorage kann gesperrt sein, dann einfach ohne Speichern weiter
 function lesen(key, standard) {
@@ -80,6 +85,7 @@ async function orteSuchen(name, anzahl) {
 async function suchen() {
   const eingabe = $('ort').value.trim();
   $('vorschlaege').innerHTML = '';
+  meldung('');
   if (!eingabe) return;
 
   const besonders = besondererOrt(eingabe);
@@ -87,28 +93,25 @@ async function suchen() {
 
   try {
     const [ort] = await orteSuchen(eingabe, 1);
-    if (ort) ortLaden(ort); else fehler('Ort nicht gefunden');
+    if (ort) ortLaden(ort); else meldung('Ort nicht gefunden');
   } catch (e) {
-    fehler('Keine Verbindung. Bitte später nochmal versuchen.');
+    meldung('Keine Verbindung. Bitte später nochmal versuchen.');
   }
 }
 
 const ortLaden = o => wetterLaden(o.name, o.latitude, o.longitude, o.country_code);
 
 function standortLaden() {
-  if (!navigator.geolocation) return fehler('Dein Browser kann den Standort nicht abfragen.');
+  if (!navigator.geolocation) return meldung('Dein Browser kann den Standort nicht abfragen.');
   navigator.geolocation.getCurrentPosition(
     p => wetterLaden('Mein Standort', p.coords.latitude, p.coords.longitude),
-    () => fehler('Standort nicht erlaubt. Bitte einen Ort eingeben.')
+    () => meldung('Standort nicht erlaubt. Bitte einen Ort eingeben.')
   );
 }
 
 // holt das Wetter für einen Ort und zeigt alles neu an
 async function wetterLaden(name, lat, lon, landCode) {
-  $('ortsname').textContent = name;
-  fehler('Wetter wird geladen...');
-  speichern('ort', { name, lat, lon, land: landCode });
-  land = landCode || 'AT'; // ohne Land (z. B. eigener Standort) wird Österreich genommen
+  meldung('Wetter wird geladen...');
 
   try {
     const antwort = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
@@ -118,9 +121,14 @@ async function wetterLaden(name, lat, lon, landCode) {
     if (!antwort.ok) throw new Error(); // z. B. Open-Meteo kurz nicht erreichbar
     wetter = await antwort.json();
   } catch (e) {
-    return fehler('Keine Verbindung. Bitte später nochmal versuchen.');
+    return meldung('Keine Verbindung. Bitte später nochmal versuchen.');
   }
 
+  // erst jetzt den neuen Ort übernehmen, damit bei einem Fehler der alte stehen bleibt
+  meldung('');
+  $('ortsname').textContent = name;
+  speichern('ort', { name, lat, lon, land: landCode });
+  land = landCode || 'AT'; // ohne Land (z. B. eigener Standort) wird Österreich genommen
   zeigeWetter();
   zeigeOrtszeit();
   zeigeWarnung();

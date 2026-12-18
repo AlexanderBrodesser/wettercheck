@@ -106,6 +106,21 @@ form {
   position: relative;
 }
 
+/* z. B. "Ort nicht gefunden" unter der Suche, leer ist sie unsichtbar */
+.meldung {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.meldung span:not(:empty) {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background-color: var(--karte);
+}
+
 /* Eingaben und Buttons */
 input[type="text"], textarea, button {
   padding: 8px 12px;
