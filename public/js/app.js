@@ -220,7 +220,7 @@ function zeigeWarnung() {
   symbol.className = 'warnung ' + stufe;
   symbol.title = text + ' Klicken für die Warnungen des Wetterdienstes.';
   symbol.href = warnseiten[land] || warnseiten.AT;
-  // am Handy gibt es kein mouseOver, darum steht eine Warnung auch als Text in der Box
+  // auch als Text, weil es am Handy kein mouseOver gibt
   $('warntext').textContent = stufe == 'neutral' ? '' : text;
 }
 
@@ -232,7 +232,8 @@ function zeigeVideo(code, wind) {
   if (text == 'Regen' || text == 'Gewitter') name = 'regen';
   if (text == 'Schnee') name = 'schnee';
 
-  const video = $('hintergrund'), datei = 'videos/' + name + '.mp4';
+  const video = $('hintergrund');
+  const datei = 'videos/' + name + '.mp4';
   if (video.getAttribute('src') != datei) video.src = datei;
 }
 

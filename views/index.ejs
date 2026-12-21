@@ -27,7 +27,7 @@
 <% for (const id of ['ortszeit', 'temperatur', 'beschreibung', 'hoch-tief', 'details']) { %>
     <p id="<%= id %>" class="<%= id %>"><%= id == 'beschreibung' ? 'Wetter wird geladen...' : '' %></p>
 <% } %>
-    <p id="warntext" class="warntext"></p>
+    <p id="warntext" class="details"></p>
   </div>
 
   <div class="box">
