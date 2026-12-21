@@ -272,6 +272,17 @@ input[type="range"] {
   border-color: #b51f18;
 }
 
+/* Warnung als Text, ohne Warnung ist der Absatz leer und unsichtbar */
+.warntext {
+  margin: 12px 0 0;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.warntext:empty {
+  display: none;
+}
+
 /* Vorhersage */
 .vorhersage-steuerung {
   display: flex;

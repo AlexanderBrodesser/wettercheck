@@ -29,6 +29,7 @@ Einmalig nötig: im Repo unter Settings → Pages bei „Source“ **GitHub Acti
 - `build.js`: baut die statischen HTML-Seiten für GitHub Pages
 - `seiten.js`: Liste aller Seiten mit Titel
 - `views/index.ejs`: Startseite mit Wetter, Vorhersage und Kleidung
+- `views/projekt.ejs`: Informationen zum Projekt
 - `views/kontakt.ejs`: Kontaktformular
 - `views/impressum.ejs`, `views/datenschutz.ejs`
 - `views/partials/`: gemeinsamer Kopf und Fuß
@@ -37,6 +38,7 @@ Einmalig nötig: im Repo unter Settings → Pages bei „Source“ **GitHub Acti
 - `public/js/kontakt.js`: Kontaktformular
 - `public/js/dunkel.js`: Dark Mode
 - `public/bilder/`: Bilder der Kleidungsstücke (selbst gezeichnet)
+- `public/videos/`: Hintergrundvideos von Pexels, gekürzt und verkleinert
 
 ## Team
 

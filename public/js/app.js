@@ -7,15 +7,6 @@ let land = 'AT';
 
 // ---------- Einstellungen ----------
 
-// Hintergrundvideo je nach Wetter
-const videos = {
-  sonne: 'https://videos.pexels.com/video-files/4999931/4999931-hd_1280_720_30fps.mp4',
-  wolken: 'https://videos.pexels.com/video-files/17499303/17499303-hd_1280_720_30fps.mp4',
-  regen: 'https://videos.pexels.com/video-files/15419572/15419572-hd_1280_720_30fps.mp4',
-  wind: 'https://videos.pexels.com/video-files/2530656/2530656-hd_1280_720_30fps.mp4',
-  schnee: 'https://videos.pexels.com/video-files/33701652/14314590_1280_720_30fps.mp4'
-};
-
 // offizielle Warnseiten für Österreich und die Nachbarländer
 const meteoalarm = 'https://meteoalarm.org/en/live/region/';
 const warnseiten = {
@@ -229,6 +220,8 @@ function zeigeWarnung() {
   symbol.className = 'warnung ' + stufe;
   symbol.title = text + ' Klicken für die Warnungen des Wetterdienstes.';
   symbol.href = warnseiten[land] || warnseiten.AT;
+  // am Handy gibt es kein mouseOver, darum steht eine Warnung auch als Text in der Box
+  $('warntext').textContent = stufe == 'neutral' ? '' : text;
 }
 
 function zeigeVideo(code, wind) {
@@ -239,8 +232,8 @@ function zeigeVideo(code, wind) {
   if (text == 'Regen' || text == 'Gewitter') name = 'regen';
   if (text == 'Schnee') name = 'schnee';
 
-  const video = $('hintergrund');
-  if (video.src != videos[name]) video.src = videos[name];
+  const video = $('hintergrund'), datei = 'videos/' + name + '.mp4';
+  if (video.getAttribute('src') != datei) video.src = datei;
 }
 
 // Video erst zeigen, wenn es wirklich läuft

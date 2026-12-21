@@ -2,7 +2,7 @@
 
   <footer>
     <p>
-      <%- [['index', 'Startseite'], ['kontakt', 'Kontakt'], ['impressum', 'Impressum'], ['datenschutz', 'Datenschutz']]
+      <%- [['index', 'Startseite'], ['projekt', 'Projekt'], ['kontakt', 'Kontakt'], ['impressum', 'Impressum'], ['datenschutz', 'Datenschutz']]
         .filter(l => !(start && l[0] == 'index'))
         .map(l => '<a href="' + l[0] + '.html">' + l[1] + '</a>').join(' | ') %>
     </p>
